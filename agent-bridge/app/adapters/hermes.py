@@ -82,10 +82,11 @@ class HermesAdapter(BaseAdapter):
         self._current_output = []
 
     def _clean_env(self) -> dict:
-        """Buang variabel yang membuat Hermes lompat ke mode pengujian.
+        """Buang variabel pengujian dari env subprocess.
 
-        Kejadian nyata: PYTEST_VERSION / PYTEST_CURRENT_TEST di env membuat
-        --resume <sid> tidak mengembalikan riwayat (sesi dimulai segar).
+        Kejadian nyata: PYTEST_* / CI membuat Hermes menjalankan subprocess
+        dengan profil terpisah, sehingga --resume <sid> tidak mengembalikan
+        riwayat. Bersihkan agar subprocess CLI berperilaku seperti CLI biasa.
         """
         return {
             k: v
