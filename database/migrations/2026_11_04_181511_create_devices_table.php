@@ -13,7 +13,7 @@ return new class extends Migration
             $table->foreignUuid('user_id')->constrained('users')->cascadeOnDelete();
             $table->string('name');
             $table->string('os', 64);
-            $table->string('bridge_version', 32);
+            $table->string('bridge_version', 32)->nullable();
             // ADR-006: is_online turunan bridge heartbeat, bukan status session.
             $table->boolean('is_online')->default(false);
             $table->timestamp('last_heartbeat_at')->nullable();
