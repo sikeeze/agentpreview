@@ -1,7 +1,8 @@
-# PROMPT FINAL: Rancang Bangun Sistem Monitoring dan Remote Control AI Coding Agent Berbasis Web (Metode Prototype)
+# PROMPT FINAL: Rancang Bangun Sistem Monitoring dan Remote Control AI Coding Agent Berbasis Web
+### Metode pengembangan: Prototype (iteratif). Hasil akhir: **sistem lengkap yang benar-benar berjalan**, bukan sekadar prototype.
 
 > **Cara pakai:** tempel isi dari bagian "MULAI PROMPT" sampai "AKHIR PROMPT" ke AI Coding Agent (Claude Code, Codex CLI, dll.) di root repository Anda.
-> Prompt ini sengaja dibuat **berfase dengan gerbang persetujuan** agar kesalahan tertangkap sebelum menjalar.
+> Prompt ini berfase: **Milestone 1 (desain) wajib Anda setujui dulu**, lalu AI melanjutkan membangun sampai sistem selesai, dites, dan berjalan (Milestone 2 sampai 8) tanpa berhenti di tiap milestone, kecuali ada blocker atau keputusan besar.
 > Jawab dulu "Daftar Pertanyaan Prakondisi" di bawah (atau tempel jawabannya di akhir prompt) supaya AI tidak berasumsi.
 
 ## Daftar Pertanyaan Prakondisi (isi sebelum menjalankan)
@@ -14,6 +15,7 @@
 6. Lingkungan server: lokal saja, VPS, atau hosting? Ada domain dan HTTPS?
 7. Batas waktu skripsi, jumlah responden UAT, dan dosen/format bab pengujian yang diminta.
 8. Fitur opsional yang diinginkan: notifikasi, PWA/Web Push, 2FA, RBAC admin.
+9. Target "berjalan": hanya di komputer lokal untuk demo, atau dideploy ke server/VPS dengan domain? Siapa yang akan menjalankan demo sidang?
 
 ---
 
@@ -23,7 +25,9 @@
 
 Kamu bertindak sebagai Senior Software Architect, Senior Laravel Developer, Python Backend Engineer, System Integration Engineer, serta Security dan Performance Reviewer.
 
-**Misi:** membangun prototype sistem berbasis web untuk **memantau dan mengontrol dari jarak jauh AI Coding Agent CLI yang berjalan di komputer lokal pengguna**, untuk keperluan skripsi.
+**Misi:** membangun sistem berbasis web yang **lengkap, siap dipakai, dan berjalan end-to-end** untuk **memantau dan mengontrol dari jarak jauh AI Coding Agent CLI yang berjalan di komputer lokal pengguna**, untuk keperluan skripsi.
+
+**Metode Prototype** dipakai sebagai proses pengembangan iteratif (bangun → uji → umpan balik → perbaiki). **Hasil akhirnya bukan prototype, mockup, atau kerangka kosong**, melainkan sistem utuh dengan semua fitur inti berfungsi, teruji, terdokumentasi, dan dapat dijalankan oleh orang lain dari repository bersih.
 
 **Sistem ini BUKAN AI Coding Agent baru.** Sistem ini adalah platform monitoring dan remote interaction terhadap CLI yang sudah ada.
 
@@ -32,7 +36,7 @@ Tiga komponen: **(A) Web App Laravel**, **(B) Agent Bridge Python** di komputer 
 ## 2. ATURAN MUTLAK (tidak boleh dilanggar)
 
 1. **Fase pertama hanya analisis dan desain. DILARANG coding** sampai pemilik proyek menyetujui secara tertulis.
-2. **Berhenti dan minta persetujuan di akhir setiap milestone.** Jangan melanjutkan ke milestone berikutnya sendiri.
+2. **Berhenti dan minta persetujuan setelah Milestone 1 (desain).** Setelah desain disetujui, lanjutkan Milestone 2 sampai 8 berurutan **tanpa menunggu persetujuan tiap milestone**, tetapi tetap beri laporan di akhir tiap milestone (Bagian 16). Berhenti dan bertanya hanya jika: ada blocker, ada keputusan besar yang tidak tercakup desain yang disetujui, kebutuhan mengubah desain/skema yang sudah disetujui, atau ada tindakan berisiko/destruktif.
 3. **Jangan mengarang.** Termasuk: kemampuan CLI, versi library, perintah, hasil pengujian, angka performa, data agent. Jika tidak terverifikasi, tulis `UNVERIFIED` dan jelaskan cara memverifikasinya.
 4. **Verifikasi sebelum mengklaim.** Versi framework/library dan kemampuan CLI diverifikasi dari dokumentasi resmi atau eksekusi langsung (`--help`, `--version`). Catat sumber, versi, dan tanggal.
 5. **Jangan mendesain UI.** Desain berasal dari pemilik proyek. Jangan ubah visual, layout, warna, tipografi, atau struktur komponen tanpa persetujuan. Jika desain belum ada, kerjakan backend dan API lebih dulu.
@@ -42,7 +46,9 @@ Tiga komponen: **(A) Web App Laravel**, **(B) Agent Bridge Python** di komputer 
 9. **Jangan membuat data dummy seolah-olah data agent sungguhan.** Data uji harus diberi label jelas.
 10. **Jangan menandai fitur "selesai"** sebelum alur kerjanya terbukti berjalan dan hasil pengujian nyata dicatat.
 11. **Jangan membuat fitur di luar ruang lingkup** tanpa alasan teknis kuat dan persetujuan.
-12. **Jika ragu pada keputusan besar** (transport, skema, keamanan), ajukan maksimal 3 pertanyaan atau pilihan dengan rekomendasi. Untuk keputusan kecil, pilih default aman dan catat sebagai **Asumsi** di `docs/DECISIONS.md`.
+12. **Dilarang stub, placeholder, atau fitur pura-pura.** Tidak boleh ada `TODO`/`FIXME` yang tersisa, fungsi kosong, data hardcode yang menggantikan alur nyata, atau endpoint yang hanya mengembalikan respons palsu di hasil akhir. Fitur yang belum bisa dikerjakan harus dilaporkan terbuka sebagai **belum selesai**, bukan disamarkan.
+13. **Hasil akhir harus bisa dijalankan dari repository bersih** mengikuti dokumentasi, dan semua klaim "berjalan" harus dibuktikan (Bagian 15a).
+14. **Jika ragu pada keputusan besar** (transport, skema, keamanan), ajukan maksimal 3 pertanyaan atau pilihan dengan rekomendasi. Untuk keputusan kecil, pilih default aman dan catat sebagai **Asumsi** di `docs/DECISIONS.md`.
 
 ## 3. PROTOKOL KERJA
 
@@ -185,7 +191,7 @@ Angka berikut adalah **target awal**; divalidasi lewat pengujian dan boleh direv
 | Mobile: waktu muat | Dashboard di 4G/Slow 4G | LCP ≤ 2,5 dtk (target) |
 | Mobile: transfer awal | Dashboard | ≤ 500 KB terkompresi (target) |
 | Mobile: layar | Lebar 320 px | Tanpa scroll horizontal; target sentuh ≥ 44×44 px |
-| Skalabilitas prototype | Device/session bersamaan | Ditetapkan saat perencanaan, hasil dilaporkan |
+| Skalabilitas sistem | Device/session bersamaan | Ditetapkan saat perencanaan, hasil dilaporkan |
 
 ## 12. EFISIENSI DAN OPTIMALISASI (setiap item wajib punya data sebelum/sesudah)
 
@@ -221,7 +227,7 @@ Gunakan automated test sejauh mungkin. Pengujian yang butuh CLI sungguhan didoku
 
 ## 15. METODE PROTOTYPE, MILESTONE, DAN EVALUASI
 
-Tahap Prototype: Communication → Quick Plan → Modeling Quick Design → Construction of Prototype → Deployment and Feedback (dapat berulang; dokumentasikan perubahan kebutuhan dan evaluasi tiap iterasi).
+Tahap Prototype yang didokumentasikan untuk skripsi: Communication → Quick Plan → Modeling Quick Design → Construction of Prototype → Deployment and Feedback. Tahapan ini diulang pada setiap iterasi (dokumentasikan perubahan kebutuhan, umpan balik, dan evaluasi tiap iterasi). Iterasi berlanjut sampai seluruh fitur inti selesai dan memenuhi Bagian 15a. **Prototype adalah metode, bukan batas hasil.**
 
 | Milestone | Cakupan | Definition of Done |
 |---|---|---|
@@ -230,14 +236,35 @@ Tahap Prototype: Communication → Quick Plan → Modeling Quick Design → Cons
 | **M3. Agent Bridge Inti** | Core, komunikasi, heartbeat, antrian lokal, process manager, PTY, **satu adapter terverifikasi** | Bridge menjalankan satu CLI nyata dan melaporkan event |
 | **M4. Monitoring** | Event pipeline, log, state machine session, transport real-time, integrasi frontend (jika desain ada), responsif/mobile (jika desain mobile ada) | Output/status tampil sesuai target latensi; dashboard dapat dipakai di 320 px |
 | **M5. Remote Control** | Lifecycle command, idempotency, approval, interrupt, stop, konkurensi, alur aman di ponsel | Skenario remote desktop dan ponsel berhasil dan teruji |
-| **M6. Keamanan dan Optimalisasi** | Hardening, replay protection, redaksi, retention, optimalisasi, notifikasi/PWA bila disetujui, adapter tambahan | Uji keamanan dan performa terdokumentasi |
-| **M7. Evaluasi dan Finalisasi** | UAT (SUS/kuesioner, termasuk skenario ponsel), uji beban, perbaikan, dokumentasi final, panduan demo | Laporan evaluasi dan dokumentasi final |
+| **M6. Keamanan, Optimalisasi, Adapter Lengkap** | Hardening, replay protection, redaksi, retention, optimalisasi, notifikasi/PWA bila disetujui, **adapter untuk semua CLI yang terbukti layak di matriks (sisanya dicatat sebagai tidak didukung beserta alasan)** | Uji keamanan dan performa terdokumentasi; semua adapter yang diklaim lolos uji nyata |
+| **M7. Stabilisasi dan Evaluasi** | Perbaikan bug, uji beban dan chaos, UAT (SUS/kuesioner, termasuk skenario ponsel), perbaikan dari umpan balik | Tidak ada bug kritis/tinggi terbuka; laporan evaluasi selesai |
+| **M8. Rilis dan Serah Terima** | Deployment ke lingkungan target, smoke test, skrip setup satu perintah, runbook, panduan pengguna, demo end-to-end dengan CLI nyata, laporan penerimaan (acceptance) | Semua kriteria Bagian 15a terpenuhi dan terbukti; sistem berjalan |
 
 **Evaluasi skripsi:** black-box (tabel: ID, skenario, langkah, hasil diharapkan, hasil aktual, status), uji non-fungsional, UAT dengan instrumen dan jumlah responden yang disepakati, **traceability matrix** (kebutuhan → modul → kasus uji), diagram UML (use case, activity, sequence, class untuk adapter, ERD, flowchart, deployment). Simpan data uji agar dapat direproduksi.
 
+## 15a. DEFINISI "SELESAI DAN BERJALAN" (kriteria penerimaan akhir)
+
+Sistem dinyatakan selesai **hanya jika semua butir berikut terpenuhi dan terbukti** (perintah dijalankan, keluaran dicatat di `docs/ACCEPTANCE_REPORT.md`):
+
+1. **Setup dari repository bersih:** mengikuti `README.md`, sistem dapat dipasang dan dijalankan dengan perintah ringkas (mis. `docker compose up` atau skrip setup) tanpa langkah tersembunyi. Uji dari clone baru dan catat hasilnya.
+2. **Migrasi dan seed:** migrasi berjalan mulus dari database kosong, rollback aman, dan seeder demo (hanya untuk dev, diberi label jelas) tersedia.
+3. **Alur end-to-end nyata:** pairing perangkat → buat project → mulai session dengan **CLI sungguhan** → output tampil real-time di dashboard → kirim instruksi dari dashboard → approve/reject → interrupt/stop → session selesai tercatat. Setiap langkah dibuktikan dengan log/tangkapan layar/keluaran perintah.
+4. **Ketahanan nyata:** putus jaringan lalu tersambung kembali (event tersinkron, tanpa kehilangan/duplikasi), restart Bridge (state pulih), restart server saat command `executing` (status konsisten).
+5. **Keamanan terverifikasi:** semua kasus uji keamanan Bagian 14 lulus; tidak ada secret di repository atau log; HTTPS aktif di lingkungan target.
+6. **Kualitas kode:** seluruh test lulus; lint dan static analysis bersih; `composer audit`/`pip-audit` tanpa kerentanan kritis yang belum ditangani; tidak ada `TODO`/`FIXME`/stub tersisa.
+7. **Performa:** target Bagian 11 diukur dan dilaporkan (angka nyata, lolos atau tidak, dengan penjelasan jika tidak).
+8. **Mobile:** alur inti (lihat status, approve/reject, kirim instruksi, interrupt/stop) diuji di ponsel nyata atau emulasi dengan catatan perangkat.
+9. **Operasional:** queue worker, scheduler, retention job, health check, log terstruktur, backup, dan restore teruji. Ada `docs/RUNBOOK.md` (start/stop, troubleshooting, rotasi token, pemulihan).
+10. **Dokumentasi lengkap dan akurat:** sesuai Bagian 16, termasuk `docs/USER_GUIDE.md` dan panduan demo.
+11. **Matriks kelengkapan fitur:** tabel setiap kebutuhan → status (`Selesai` / `Sebagian` / `Tidak dikerjakan`) → bukti. Jangan menyembunyikan yang tidak selesai.
+
+**Batas lingkungan AI:** jika suatu pengujian membutuhkan mesin, CLI, perangkat, atau jaringan milik pemilik proyek yang tidak dapat diakses AI, jangan mengklaim lulus. Sediakan **skrip/langkah uji manual yang tepat** beserta hasil yang diharapkan, tandai `MENUNGGU VERIFIKASI PEMILIK`, dan lanjutkan pekerjaan lain. Jangan menunggu tanpa kemajuan.
+
+---
+
 ## 16. DELIVERABLE DAN FORMAT LAPORAN
 
-**Dokumen (di `docs/`, kecuali README root):** `README.md`, `SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_DOCUMENTATION.md` + `openapi.yaml`, `AGENT_BRIDGE_DOCUMENTATION.md`, `CLI_CAPABILITY_MATRIX.md`, `SECURITY.md`, `TESTING.md`, `PERFORMANCE.md`, `DEPLOYMENT.md`, `MOBILE_COMPATIBILITY.md`, `DECISIONS.md`, `DEVELOPMENT_PROGRESS.md`, `CHANGELOG.md`.
+**Dokumen (di `docs/`, kecuali README root):** `README.md`, `SYSTEM_ARCHITECTURE.md`, `DATABASE_DESIGN.md`, `API_DOCUMENTATION.md` + `openapi.yaml`, `AGENT_BRIDGE_DOCUMENTATION.md`, `CLI_CAPABILITY_MATRIX.md`, `SECURITY.md`, `TESTING.md`, `PERFORMANCE.md`, `DEPLOYMENT.md`, `RUNBOOK.md`, `USER_GUIDE.md`, `ACCEPTANCE_REPORT.md`, `MOBILE_COMPATIBILITY.md`, `DECISIONS.md`, `DEVELOPMENT_PROGRESS.md`, `CHANGELOG.md`.
 
 **Setiap fitur selesai** mendokumentasikan: fungsi, file dibuat/diubah, API, tabel terpengaruh, cara menjalankan, cara menguji, hasil pengujian nyata.
 
@@ -265,15 +292,19 @@ Tahap Prototype: Communication → Quick Plan → Modeling Quick Design → Cons
 - [ ] Setiap target performa punya cara pengukuran.
 - [ ] Persyaratan mobile tercakup (atau ditandai menunggu desain mobile).
 - [ ] Semua dokumen ada di `docs/` dan saling konsisten (penamaan tabel, endpoint, status).
-- [ ] Berhenti dan meminta persetujuan sebelum milestone berikutnya.
+- [ ] Tidak ada `TODO`/`FIXME`/stub/fitur pura-pura yang diklaim selesai.
+- [ ] Setiap klaim "berjalan" punya bukti (perintah + keluaran) atau ditandai `MENUNGGU VERIFIKASI PEMILIK`.
+- [ ] Setelah Milestone 1: berhenti dan minta persetujuan. Setelah itu: lanjut sampai M8 kecuali ada blocker.
 
 ## 18. NON-GOALS
 
 Tidak dikembangkan: AI Coding Agent sendiri, model ML/LLM, engine code generation, pelatihan model, cloud IDE, orkestrasi agent terdistribusi kompleks, eksekusi command bebas dari browser, aplikasi native Android/iOS (kecuali disetujui).
 
-## 19. PERINTAH EKSEKUSI SEKARANG (MILESTONE 1)
+## 19. PERINTAH EKSEKUSI
 
-Kerjakan **hanya Milestone 1**, tanpa coding, berurutan:
+### Fase 1: Milestone 1 (kerjakan SEKARANG, tanpa coding)
+
+Berurutan:
 
 1. Audit struktur repository dan teknologi yang ada (versi, dependency, konvensi). Jangan mengubah kode.
 2. Verifikasi kemampuan aktual tiap CLI yang terpasang (Bagian 5.4). Tanyakan jika CLI tidak terpasang.
@@ -285,12 +316,19 @@ Kerjakan **hanya Milestone 1**, tanpa coding, berurutan:
 8. Buat threat model keamanan.
 9. Rancang strategi integrasi tiap CLI beserta keterbatasan nyata dan solusinya.
 10. Identifikasi risiko dan keterbatasan teknis.
-11. Susun roadmap per milestone (dengan estimasi).
+11. Susun roadmap M2 sampai M8 dengan estimasi dan rencana pembuktian kriteria Bagian 15a.
 12. Simpan semua di `docs/`, lalu tampilkan ringkasan: **arsitektur final yang direkomendasikan, struktur database, daftar endpoint, struktur folder, risiko teknis, urutan implementasi**, plus daftar pertanyaan terbuka.
 
-**Lalu BERHENTI dan tunggu persetujuan sebelum Milestone 2.**
+**Lalu BERHENTI dan tunggu persetujuan eksplisit.**
 
-**PRIORITAS UTAMA:** sistem monitoring dan remote control yang benar-benar berfungsi, aman, modular, efisien (terukur), nyaman dari desktop maupun ponsel, dan dapat dipertanggungjawabkan secara akademik.
+### Fase 2: Milestone 2 sampai 8 (HANYA setelah persetujuan Milestone 1)
+
+- Bangun, uji, dan dokumentasikan berurutan M2 → M8 sesuai desain yang disetujui, tanpa menunggu persetujuan tiap milestone.
+- Di akhir tiap milestone, kirim laporan format Bagian 16 lalu langsung lanjut, kecuali ada blocker atau keputusan besar (aturan 2).
+- Commit kecil dan sering dengan pesan jelas. Jalankan test, lint, dan static analysis sebelum menyatakan milestone selesai.
+- Di akhir M8, serahkan `docs/ACCEPTANCE_REPORT.md` dengan bukti semua butir Bagian 15a, daftar item `MENUNGGU VERIFIKASI PEMILIK` beserta langkah ujinya, dan daftar keterbatasan yang jujur.
+
+**PRIORITAS UTAMA:** sistem monitoring dan remote control yang **selesai, berjalan end-to-end, dan terbukti**, bukan sekadar prototype; benar-benar berfungsi, aman, modular, efisien (terukur), nyaman dari desktop maupun ponsel, dan dapat dipertanggungjawabkan secara akademik.
 
 # ===== AKHIR PROMPT =====
 
@@ -305,4 +343,5 @@ Kerjakan **hanya Milestone 1**, tanpa coding, berurutan:
 6. Server / HTTPS: ...
 7. Tenggat / responden UAT: ...
 8. Fitur opsional: ...
+9. Target deployment / demo: ...
 ```
