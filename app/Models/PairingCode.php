@@ -15,6 +15,8 @@ class PairingCode extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['user_id', 'device_id', 'code_hash', 'attempts', 'expires_at', 'used_at'];
+
     protected function casts(): array
     {
         return [

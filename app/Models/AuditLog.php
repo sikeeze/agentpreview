@@ -15,6 +15,8 @@ class AuditLog extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['user_id', 'device_id', 'action', 'context', 'request_id'];
+
     public $timestamps = false;
 
     protected function casts(): array

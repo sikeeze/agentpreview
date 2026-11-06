@@ -16,6 +16,8 @@ class AgentSession extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['user_id', 'device_id', 'project_id', 'agent_type_id', 'pid', 'status', 'started_at', 'ended_at', 'exit_code', 'last_activity_at', 'error'];
+
     protected function casts(): array
     {
         return [

@@ -15,6 +15,8 @@ class AgentType extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['slug', 'name', 'adapter_class', 'version_required', 'capabilities'];
+
     protected function casts(): array
     {
         return [

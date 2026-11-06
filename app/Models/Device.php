@@ -16,6 +16,8 @@ class Device extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['user_id', 'name', 'os', 'bridge_version', 'is_online', 'last_heartbeat_at', 'revoked_at'];
+
     protected function casts(): array
     {
         return [

@@ -15,6 +15,8 @@ class TerminalLog extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['session_id', 'sequence', 'stream', 'payload', 'occurred_at'];
+
     public $timestamps = false;
 
     protected function casts(): array

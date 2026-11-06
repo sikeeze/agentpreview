@@ -15,6 +15,8 @@ class ApprovalRequest extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['session_id', 'description', 'status', 'resolved_at'];
+
     protected function casts(): array
     {
         return [

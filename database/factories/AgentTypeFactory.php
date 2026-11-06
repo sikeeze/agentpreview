@@ -18,7 +18,6 @@ class AgentTypeFactory extends Factory
      */
     public function definition(): array
     {
-        $slugs = ['hermes', 'opencode', 'claude-code', 'codex'];
         $names = ['Hermes Agent', 'OpenCode', 'Claude Code', 'Codex CLI'];
         $adapters = [
             'hermes' => 'HermesAdapter',
@@ -26,13 +25,15 @@ class AgentTypeFactory extends Factory
             'claude-code' => 'ClaudeCodeAdapter',
             'codex' => 'CodexAdapter',
         ];
+        $slugs = array_keys($adapters);
         $idx = array_rand($slugs);
+        $slug = $slugs[$idx].'-'.fake()->randomNumber(3);
 
         return [
             'id' => Str::uuid()->toString(),
-            'slug' => $slugs[$idx],
+            'slug' => $slug,
             'name' => $names[$idx],
-            'adapter_class' => 'App\Agents\\'.$adapters[$slugs[$idx]],
+            'adapter_class' => 'App\\Agents\\'.$adapters[$slugs[$idx]],
             'version_required' => null,
             'capabilities' => [
                 'oneshot' => true,

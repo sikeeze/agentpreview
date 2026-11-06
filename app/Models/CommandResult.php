@@ -15,6 +15,8 @@ class CommandResult extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['command_id', 'success', 'output', 'exit_code', 'completed_at', 'idempotency_key_id'];
+
     public $timestamps = false;
 
     protected function casts(): array

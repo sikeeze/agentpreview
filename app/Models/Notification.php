@@ -15,6 +15,8 @@ class Notification extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['user_id', 'type', 'payload', 'read_at'];
+
     protected function casts(): array
     {
         return [

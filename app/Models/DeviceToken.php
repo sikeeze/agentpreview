@@ -15,6 +15,8 @@ class DeviceToken extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['device_id', 'token_hash', 'issued_at', 'expires_at', 'revoked_at'];
+
     public $timestamps = false;
 
     protected function casts(): array

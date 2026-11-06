@@ -16,6 +16,8 @@ class Project extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['user_id', 'device_id', 'name', 'local_path', 'language', 'repo_url', 'last_activity_at'];
+
     protected function casts(): array
     {
         return [

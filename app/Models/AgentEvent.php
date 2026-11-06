@@ -17,6 +17,8 @@ class AgentEvent extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['session_id', 'device_id', 'sequence', 'type', 'occurred_at', 'payload'];
+
     public $timestamps = false;
 
     public function uniqueIds(): array

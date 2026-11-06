@@ -15,6 +15,8 @@ class RemoteCommand extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = ['session_id', 'type', 'status', 'payload', 'idempotency_key_id', 'ttl_seconds', 'dispatched_at', 'executing_at', 'completed_at'];
+
     protected function casts(): array
     {
         return [

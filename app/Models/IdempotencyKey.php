@@ -14,10 +14,19 @@ class IdempotencyKey extends Model
 
     protected $keyType = 'string';
 
+    protected $fillable = [
+        'key_hash',
+        'scope',
+        'resource_id',
+        'response_payload',
+        'expires_at',
+    ];
+
     protected function casts(): array
     {
         return [
             'expires_at' => 'datetime',
+            'response_payload' => 'array',
         ];
     }
 }
