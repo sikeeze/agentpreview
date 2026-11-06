@@ -15,8 +15,12 @@ class DatabaseSeeder extends Seeder
      */
     public function run(): void
     {
-        // User::factory(10)->create();
+        // Reference data: CLI yang terverifikasi (CLI_CAPABILITY_MATRIX.md).
+        $this->call([
+            AgentTypeSeeder::class,
+        ]);
 
+        // Akun uji untuk dashboard development.
         User::factory()->create([
             'name' => 'Test User',
             'email' => 'test@example.com',
