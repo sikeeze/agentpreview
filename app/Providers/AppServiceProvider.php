@@ -29,5 +29,11 @@ class AppServiceProvider extends ServiceProvider
                 Limit::perMinute(10)->by($request->input('email') ?? $request->ip()),
             ];
         });
+
+        // API_DESIGN §7: bridge 60 request/menit per device. Heartbeat
+        // sendiri dibatasi lebih ketat (30/menit) di route.
+        RateLimiter::for('bridge', function (Request $request) {
+            return Limit::perMinute(60)->by($request->header('X-Device-Id') ?? $request->ip());
+        });
     }
 }

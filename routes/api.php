@@ -1,10 +1,12 @@
 <?php
 
 use App\Http\Controllers\Api\V1\Auth\LoginController;
+use App\Http\Controllers\Api\V1\Bridge\BridgeController;
 use App\Http\Controllers\Api\V1\Device\DeviceController;
 use App\Http\Controllers\Api\V1\Device\PairingController;
 use App\Http\Controllers\Api\V1\HealthController;
 use App\Http\Middleware\AssignRequestId;
+use App\Http\Middleware\AuthenticateBridge;
 use App\Http\Middleware\EnsureJsonResponse;
 use App\Http\Middleware\SetETag;
 use Illuminate\Session\Middleware\StartSession;
@@ -41,4 +43,12 @@ Route::prefix('v1')
         // Operational (API_DESIGN §9) - stateless + ETag
         Route::get('health', [HealthController::class, 'liveness'])->middleware(SetETag::class);
         Route::get('health/ready', [HealthController::class, 'readiness'])->middleware(SetETag::class);
+
+        // Bridge (API_DESIGN §7) - HMAC auth, stateless, prefix /bridge
+        Route::prefix('bridge')
+            ->middleware([AuthenticateBridge::class, 'throttle:bridge'])
+            ->group(function (): void {
+                Route::post('heartbeat', [BridgeController::class, 'heartbeat'])
+                    ->middleware('throttle:30,1');
+            });
     });

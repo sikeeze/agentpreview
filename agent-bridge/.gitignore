@@ -1,0 +1,10 @@
+# Agent Bridge local state
+config/bridge.env
+bridge.db
+bridge.db-wal
+bridge.db-shm
+logs/
+token.json
+__pycache__/
+*.pyc
+.pytest_cache/
