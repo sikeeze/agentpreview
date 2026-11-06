@@ -1,0 +1,923 @@
+openapi: 3.1.0
+info:
+  title: AI Agent Monitor API
+  version: 1.0.0
+  description: >
+    Sistem monitoring dan remote control AI Coding Agent CLI.
+    Semua endpoint di bawah prefix /api/v1. Format error baku:
+    { "error": { "code", "message", "details", "request_id" } }
+servers:
+  - url: http://localhost:8000/api/v1
+    description: Development
+tags:
+  - name: Auth
+  - name: Devices
+  - name: Projects
+  - name: Agents
+  - name: Sessions
+  - name: Commands
+  - name: Bridge
+  - name: Realtime
+  - name: Operational
+
+paths:
+  /auth/login:
+    post:
+      tags: [Auth]
+      summary: Login pengguna
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [email, password]
+              properties:
+                email: { type: string, format: email }
+                password: { type: string, maxLength: 255 }
+      responses:
+        '200':
+          description: Login berhasil
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      id: { type: string, format: uuid }
+                      name: { type: string }
+                      email: { type: string, format: email }
+        '401':
+          $ref: '#/components/responses/Error'
+        '422':
+          $ref: '#/components/responses/Error'
+        '429':
+          $ref: '#/components/responses/Error'
+
+  /auth/logout:
+    post:
+      tags: [Auth]
+      summary: Logout pengguna
+      security: [sanctumCookie: []]
+      responses:
+        '204': { description: Logout berhasil }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /auth/me:
+    get:
+      tags: [Auth]
+      summary: Data pengguna saat ini
+      security: [sanctumCookie: []]
+      responses:
+        '200':
+          description: Data pengguna
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    $ref: '#/components/schemas/User'
+        '401': { $ref: '#/components/responses/Error' }
+
+  /devices/pairing-codes:
+    post:
+      tags: [Devices]
+      summary: Buat kode pairing (ditampilkan sekali, TTL 10 menit)
+      security: [sanctumCookie: []]
+      responses:
+        '201':
+          description: Kode pairing dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      code: { type: string, description: 'Sekali pakai, TTL 600 detik' }
+                      expires_at: { type: string, format: date-time }
+        '401': { $ref: '#/components/responses/Error' }
+        '429': { $ref: '#/components/responses/Error' }
+
+  /devices/pair:
+    post:
+      tags: [Devices]
+      summary: Pasangkan perangkat dengan kode pairing
+      security: [sanctumCookie: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [code, name, os, bridge_version]
+              properties:
+                code: { type: string }
+                name: { type: string, maxLength: 100 }
+                os: { type: string, maxLength: 50 }
+                bridge_version: { type: string, maxLength: 20 }
+      responses:
+        '201':
+          description: Perangkat dipasangkan. Token ditampilkan sekali saja.
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      device_id: { type: string, format: uuid }
+                      token: { type: string, description: 'Bridge token, sekali tampil' }
+                      token_expires_at: { type: string, format: date-time }
+        '410': { $ref: '#/components/responses/Error', description: 'Kode kedaluwarsa' }
+        '429': { $ref: '#/components/responses/Error', description: 'Terlalu banyak percobaan' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /devices:
+    get:
+      tags: [Devices]
+      summary: Daftar perangkat pengguna
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/PerPage'
+      responses:
+        '200':
+          description: Daftar perangkat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Device' }
+                  meta: { $ref: '#/components/schemas/CursorMeta' }
+
+  /devices/{device}:
+    get:
+      tags: [Devices]
+      summary: Detail perangkat
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: Detail perangkat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Device' }
+        '403': { $ref: '#/components/responses/Error', description: 'Bukan pemilik' }
+        '404': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Devices]
+      summary: Hapus perangkat (revoke + hapus token)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '204': { description: 'Perangkat dihapus' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /devices/{device}/revoke:
+    post:
+      tags: [Devices]
+      summary: Cabut token perangkat
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '204': { description: 'Token dicabut' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /devices/{device}/rotate-token:
+    post:
+      tags: [Devices]
+      summary: Rotasi token perangkat (token baru ditampilkan sekali)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/DeviceId'
+      responses:
+        '200':
+          description: Token baru (sekali tampil)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      token: { type: string }
+                      token_expires_at: { type: string, format: date-time }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /projects:
+    get:
+      tags: [Projects]
+      summary: Daftar project
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/PerPage'
+        - name: device_id
+          in: query
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Daftar project
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/Project' }
+                  meta: { $ref: '#/components/schemas/CursorMeta' }
+    post:
+      tags: [Projects]
+      summary: Buat project
+      security: [sanctumCookie: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, device_id, local_path]
+              properties:
+                name: { type: string, maxLength: 100 }
+                device_id: { type: string, format: uuid }
+                local_path: { type: string, maxLength: 1024 }
+                language: { type: string, maxLength: 50 }
+                repo_url: { type: string, maxLength: 2048 }
+      responses:
+        '201':
+          description: Project dibuat
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /projects/{project}:
+    get:
+      tags: [Projects]
+      summary: Detail project
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '200':
+          description: Detail project
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+    put:
+      tags: [Projects]
+      summary: Perbarui project
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                name: { type: string, maxLength: 100 }
+                local_path: { type: string, maxLength: 1024 }
+                language: { type: string, maxLength: 50 }
+                repo_url: { type: string, maxLength: 2048 }
+      responses:
+        '200':
+          description: Project diperbarui
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/Project' }
+        '403': { $ref: '#/components/responses/Error' }
+        '422': { $ref: '#/components/responses/Error' }
+    delete:
+      tags: [Projects]
+      summary: Hapus project (restrict bila ada session aktif)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/ProjectId'
+      responses:
+        '204': { description: 'Project dihapus' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error', description: 'Masih ada session aktif' }
+
+  /agents:
+    get:
+      tags: [Agents]
+      summary: Daftar agent type yang didukung
+      security: [sanctumCookie: []]
+      responses:
+        '200':
+          description: Daftar agent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AgentType' }
+
+  /agents/{agent}:
+    get:
+      tags: [Agents]
+      summary: Detail agent type (capabilities terverifikasi)
+      security: [sanctumCookie: []]
+      parameters:
+        - name: agent
+          in: path
+          required: true
+          schema: { type: string }
+      responses:
+        '200':
+          description: Detail agent
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AgentType' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /sessions:
+    get:
+      tags: [Sessions]
+      summary: Daftar session
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/PerPage'
+        - name: device_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: project_id
+          in: query
+          schema: { type: string, format: uuid }
+        - name: status
+          in: query
+          schema: { type: string, enum: [idle, starting, running, waiting_input, waiting_approval, completed, failed, stopped, unknown] }
+      responses:
+        '200':
+          description: Daftar session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AgentSession' }
+                  meta: { $ref: '#/components/schemas/CursorMeta' }
+    post:
+      tags: [Sessions]
+      summary: Buat session agent baru (status starting)
+      security: [sanctumCookie: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, project_id, agent_type_id]
+              properties:
+                device_id: { type: string, format: uuid }
+                project_id: { type: string, format: uuid }
+                agent_type_id: { type: string, format: uuid }
+      responses:
+        '201':
+          description: Session dibuat, menunggu bridge memulai
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AgentSession' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /sessions/{session}:
+    get:
+      tags: [Sessions]
+      summary: Detail session
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '200':
+          description: Detail session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/AgentSession' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /sessions/{session}/stop:
+    post:
+      tags: [Sessions]
+      summary: Hentikan session (kirim command stop_session)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+      responses:
+        '202': { description: 'Command stop_session dibuat' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error', description: 'Session sudah terminal' }
+
+  /sessions/{session}/logs:
+    get:
+      tags: [Sessions]
+      summary: Log terminal session (cursor pagination)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/PerPage'
+        - name: stream
+          in: query
+          schema: { type: string, enum: [stdout, stderr] }
+      responses:
+        '200':
+          description: Log terminal
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/TerminalLog' }
+                  meta: { $ref: '#/components/schemas/CursorMeta' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /sessions/{session}/events:
+    get:
+      tags: [Sessions]
+      summary: Event session (cursor pagination, filter dari sequence)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/Cursor'
+        - $ref: '#/components/parameters/PerPage'
+        - name: type
+          in: query
+          schema: { type: string }
+        - name: from_sequence
+          in: query
+          schema: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: Event session
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/AgentEvent' }
+                  meta: { $ref: '#/components/schemas/CursorMeta' }
+        '403': { $ref: '#/components/responses/Error' }
+
+  /sessions/{session}/commands:
+    post:
+      tags: [Commands]
+      summary: Kirim command ke session
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/SessionId'
+        - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type, payload]
+              properties:
+                type:
+                  type: string
+                  enum: [send_input, send_instruction, approve, reject, interrupt, stop_session]
+                payload:
+                  type: object
+                  description: 'Tipe-specific: send_input/send_instruction = {text}; approve/reject = {approval_request_id}'
+                  properties:
+                    text: { type: string, maxLength: 8192 }
+                    approval_request_id: { type: string, format: uuid }
+                  maxProperties: 1
+      responses:
+        '202':
+          description: Command diterima (pending)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RemoteCommand' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error', description: 'Idempotency-Key duplikat / konflik FIFO' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /commands/{command}:
+    get:
+      tags: [Commands]
+      summary: Detail command
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200':
+          description: Detail command
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RemoteCommand' }
+        '403': { $ref: '#/components/responses/Error' }
+        '404': { $ref: '#/components/responses/Error' }
+
+  /commands/{command}/cancel:
+    post:
+      tags: [Commands]
+      summary: Batalkan command (hanya pending/dispatched)
+      security: [sanctumCookie: []]
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200':
+          description: Command dibatalkan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/RemoteCommand' }
+        '403': { $ref: '#/components/responses/Error' }
+        '409': { $ref: '#/components/responses/Error', description: 'Command sudah executing - gunakan interrupt' }
+
+  /bridge/heartbeat:
+    post:
+      tags: [Bridge]
+      summary: Heartbeat bridge
+      security: [bridgeHmac: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, bridge_version, os]
+              properties:
+                device_id: { type: string, format: uuid }
+                bridge_version: { type: string }
+                os: { type: string }
+                stats:
+                  type: object
+                  properties:
+                    cpu_percent: { type: number }
+                    memory_mb: { type: number }
+                    local_queue_size: { type: integer }
+      responses:
+        '204': { description: 'Heartbeat diterima' }
+        '401': { $ref: '#/components/responses/Error', description: 'HMAC invalid' }
+        '429': { $ref: '#/components/responses/Error' }
+
+  /bridge/events:
+    post:
+      tags: [Bridge]
+      summary: Push event batch (idempotent via event_id)
+      security: [bridgeHmac: []]
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [device_id, events]
+              properties:
+                device_id: { type: string, format: uuid }
+                events:
+                  type: array
+                  maxItems: 500
+                  items: { $ref: '#/components/schemas/AgentEvent' }
+      responses:
+        '201':
+          description: Event batch disimpan
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      stored: { type: integer }
+                      last_sequence: { type: integer }
+        '409':
+          description: Sequence gap terdeteksi - kirim ulang dari expected_sequence
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  error:
+                    type: object
+                    properties:
+                      code: { type: string }
+                      message: { type: string }
+                      expected_sequence: { type: integer }
+                      request_id: { type: string }
+        '413': { $ref: '#/components/responses/Error', description: 'Body > 2 MiB' }
+        '422': { $ref: '#/components/responses/Error' }
+
+  /bridge/commands:
+    get:
+      tags: [Bridge]
+      summary: Ambil command berikutnya (long-poll)
+      security: [bridgeHmac: []]
+      parameters:
+        - name: X-Long-Poll
+          in: header
+          required: false
+          schema: { type: integer, default: 30, maximum: 60 }
+        - name: device_id
+          in: query
+          required: true
+          schema: { type: string, format: uuid }
+      responses:
+        '200':
+          description: Command untuk device ini (bisa kosong bila timeout long-poll)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { $ref: '#/components/schemas/RemoteCommand' }
+        '401': { $ref: '#/components/responses/Error' }
+
+  /bridge/commands/{command}/ack:
+    post:
+      tags: [Bridge]
+      summary: Ack command (status executing)
+      security: [bridgeHmac: []]
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      responses:
+        '200': { description: 'Ack diterima' }
+        '409': { $ref: '#/components/responses/Error', description: 'Command expired atau sudah terminal' }
+
+  /bridge/commands/{command}/result:
+    post:
+      tags: [Bridge]
+      summary: Laporkan hasil command
+      security: [bridgeHmac: []]
+      parameters:
+        - $ref: '#/components/parameters/CommandId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [success]
+              properties:
+                success: { type: boolean }
+                output: { type: string, maxLength: 16384 }
+                exit_code: { type: integer }
+      responses:
+        '200': { description: 'Result diterima' }
+        '409': { $ref: '#/components/responses/Error' }
+
+  /health:
+    get:
+      tags: [Operational]
+      summary: Liveness probe
+      security: []
+      responses:
+        '200': { description: 'Server hidup' }
+
+  /health/ready:
+    get:
+      tags: [Operational]
+      summary: Readiness probe (DB + Redis + Reverb)
+      security: []
+      responses:
+        '200': { description: 'Semua dependensi siap' }
+        '503': { description: 'Salah satu dependensi tidak siap' }
+
+components:
+  securitySchemes:
+    sanctumCookie:
+      type: apiKey
+      in: cookie
+      name: session_id
+      description: 'Laravel Sanctum cookie + X-XSRF-TOKEN header'
+    bridgeHmac:
+      type: apiKey
+      in: header
+      name: X-Bridge-Signature
+      description: 'HMAC atas canonical request (method, path, timestamp, nonce, body hash)'
+
+  parameters:
+    Cursor:
+      name: cursor
+      in: query
+      required: false
+      schema: { type: string }
+      description: 'Cursor pagination (opaque string)'
+    PerPage:
+      name: per_page
+      in: query
+      required: false
+      schema: { type: integer, default: 20, minimum: 1, maximum: 100 }
+    DeviceId:
+      name: device
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    ProjectId:
+      name: project
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    SessionId:
+      name: session
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    CommandId:
+      name: command
+      in: path
+      required: true
+      schema: { type: string, format: uuid }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      schema: { type: string, maxLength: 128 }
+      description: 'Kunci idempotency untuk operasi tulis'
+
+  responses:
+    Error:
+      description: 'Error baku'
+      content:
+        application/json:
+          schema: { $ref: '#/components/schemas/Error' }
+
+  schemas:
+    Error:
+      type: object
+      required: [error]
+      properties:
+        error:
+          type: object
+          required: [code, message]
+          properties:
+            code: { type: string, example: 'not_found' }
+            message: { type: string }
+            details: { type: object }
+            request_id: { type: string }
+
+    User:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        email: { type: string, format: email }
+        created_at: { type: string, format: date-time }
+
+    Device:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        os: { type: string }
+        bridge_version: { type: string }
+        is_online: { type: boolean }
+        last_heartbeat_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+        revoked_at: { type: string, format: date-time, nullable: true }
+
+    Project:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        local_path: { type: string }
+        language: { type: string, nullable: true }
+        repo_url: { type: string, nullable: true }
+        device_id: { type: string, format: uuid }
+        last_activity_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    AgentType:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        slug: { type: string, example: 'hermes' }
+        name: { type: string }
+        adapter_class: { type: string }
+        capabilities: { type: object }
+        verified: { type: boolean, description: 'true bila capabilities diverifikasi langsung' }
+
+    AgentSession:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        project_id: { type: string, format: uuid }
+        agent_type_id: { type: string, format: uuid }
+        pid: { type: integer, nullable: true }
+        status: { type: string, enum: [idle, starting, running, waiting_input, waiting_approval, completed, failed, stopped, unknown] }
+        started_at: { type: string, format: date-time, nullable: true }
+        ended_at: { type: string, format: date-time, nullable: true }
+        exit_code: { type: integer, nullable: true }
+        last_activity_at: { type: string, format: date-time }
+        error: { type: string, nullable: true }
+        bridge_offline: { type: boolean, description: 'Penanda turunan (ADR-006)' }
+
+    AgentEvent:
+      type: object
+      required: [event_id, sequence, type, occurred_at, payload]
+      properties:
+        event_id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        device_id: { type: string, format: uuid }
+        sequence: { type: integer, minimum: 0 }
+        type: { type: string, example: 'terminal_output' }
+        occurred_at: { type: string, format: date-time }
+        payload: { type: object }
+
+    TerminalLog:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        sequence: { type: integer }
+        stream: { type: string, enum: [stdout, stderr] }
+        payload: { type: string, description: 'Output mentah dengan ANSI (ADR-009)' }
+        occurred_at: { type: string, format: date-time }
+
+    RemoteCommand:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        session_id: { type: string, format: uuid }
+        type: { type: string, enum: [send_input, send approval, reject, interrupt, stop_session] }
+        status: { type: string, enum: [pending, dispatched, executing, succeeded, failed, expired, cancelled, interrupted] }
+        payload: { type: object }
+        ttl_seconds: { type: integer }
+        created_at: { type: string, format: date-time }
+        dispatched_at: { type: string, format: date-time, nullable: true }
+
+    CursorMeta:
+      type: object
+      properties:
+        per_page: { type: integer }
+        has_more_pages: { type: boolean }
+        next_cursor: { type: string, nullable: true }
+
+    CommandResult:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        command_id: { type: string, format: uuid }
+        success: { type: boolean }
+        output: { type: string }
+        exit_code: { type: integer }
+        completed_at: { type: string, format: date-time }
